@@ -1,0 +1,11 @@
+{
+  "prompt-engineer-sentinel": {
+    "enabled": false,
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "ag-suite hook --sentinel !opt"
+      }
+    ]
+  }
+}

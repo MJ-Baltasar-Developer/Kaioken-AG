@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "ag-suite": {
+      "command": "./bin/ag-suite",
+      "args": ["mcp"],
+      "cwd": "${PLUGIN_ROOT}",
+      "env": {
+        "AG_DATA_DIR": "${PLUGIN_DATA}"
+      }
+    }
+  }
+}
