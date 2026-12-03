@@ -31,8 +31,12 @@ dependencies = [
 name = "ag-cli"
 version = "0.1.0"
 dependencies = [
+ "ag-ast",
+ "ag-prompt",
+ "ag-security",
  "clap",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]

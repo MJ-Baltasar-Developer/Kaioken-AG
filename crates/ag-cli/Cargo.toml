@@ -10,5 +10,11 @@ name = "ag-suite"
 path = "src/main.rs"
 
 [dependencies]
+ag-ast = { path = "../ag-ast" }
+ag-prompt = { path = "../ag-prompt" }
+ag-security = { path = "../ag-security" }
 clap.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

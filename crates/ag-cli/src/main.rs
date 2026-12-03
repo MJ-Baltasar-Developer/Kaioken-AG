@@ -1,6 +1,9 @@
+mod cmd_prompt;
+mod cmd_scan;
+
 use std::process::ExitCode;
 
-use clap::{CommandFactory, Parser};
+use clap::{CommandFactory, Parser, Subcommand};
 use serde_json::{json, Value};
 
 #[derive(Debug, Parser)]
@@ -13,10 +16,21 @@ struct Cli {
     /// Print the machine-readable CLI command schema as JSON and exit
     #[arg(long)]
     print_schema: bool,
+
+    #[command(subcommand)]
+    command: Option<Commands>,
 }
 
-fn build_schema() -> Value {
-    let cmd = Cli::command();
+#[derive(Debug, Subcommand)]
+enum Commands {
+    /// Compile a rough goal into a cache-prefix-ordered, harness-routed engineering prompt
+    Prompt(cmd_prompt::PromptArgs),
+
+    /// Audit a skill bundle with Tier-1 static threat rules and SEP-2640 SHA-256 verification
+    Scan(cmd_scan::ScanArgs),
+}
+
+fn serialize_command(cmd: &clap::Command) -> Value {
     let args: Vec<Value> = cmd
         .get_arguments()
         .map(|arg| {
@@ -29,28 +43,23 @@ fn build_schema() -> Value {
         })
         .collect();
 
-    let subcommands: Vec<Value> = cmd
-        .get_subcommands()
-        .map(|sub| {
-            json!({
-                "name": sub.get_name(),
-                "about": sub.get_about().map(|a| a.to_string()),
-            })
-        })
-        .collect();
+    let subcommands: Vec<Value> = cmd.get_subcommands().map(serialize_command).collect();
 
+    json!({
+        "name": cmd.get_name(),
+        "about": cmd.get_about().map(|a| a.to_string()),
+        "arguments": args,
+        "subcommands": subcommands,
+    })
+}
+
+fn build_schema() -> Value {
+    let cmd = Cli::command();
     json!({
         "schema_version": "1.0.0",
         "binary": cmd.get_name(),
         "version": env!("CARGO_PKG_VERSION"),
-        "commands": [
-            {
-                "name": cmd.get_name(),
-                "about": cmd.get_about().map(|a| a.to_string()),
-                "arguments": args,
-                "subcommands": subcommands,
-            }
-        ],
+        "commands": [serialize_command(&cmd)],
     })
 }
 
@@ -70,12 +79,16 @@ fn main() -> ExitCode {
         }
     }
 
-    // Default behavior when no flags or subcommands are provided: print help.
-    let mut cmd = Cli::command();
-    if let Err(err) = cmd.print_help() {
-        eprintln!("failed to print help: {err}");
-        return ExitCode::FAILURE;
+    match cli.command {
+        Some(Commands::Prompt(args)) => cmd_prompt::run(args),
+        Some(Commands::Scan(args)) => cmd_scan::run(args),
+        None => {
+            let mut cmd = Cli::command();
+            if let Err(err) = cmd.print_help() {
+                eprintln!("failed to print help: {err}");
+                return ExitCode::FAILURE;
+            }
+            ExitCode::SUCCESS
+        }
     }
-    println!();
-    ExitCode::SUCCESS
 }
