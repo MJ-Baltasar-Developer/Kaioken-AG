@@ -1,0 +1,24 @@
+# Rust
+/target
+**/*.rs.bk
+Cargo.lock.bak
+
+# Node / pnpm
+node_modules/
+dist/
+*.vsix
+*.tsbuildinfo
+
+# Local data & scratch
+.superpowers/
+.worktrees/
+*.db
+*.db-shm
+*.db-wal
+*.db.zst
+.env
+.env.*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
