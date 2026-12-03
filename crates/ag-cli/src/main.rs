@@ -1,5 +1,7 @@
+mod cmd_explore;
 mod cmd_prompt;
 mod cmd_scan;
+mod mcp_server;
 
 use std::process::ExitCode;
 
@@ -28,6 +30,12 @@ enum Commands {
 
     /// Audit a skill bundle with Tier-1 static threat rules and SEP-2640 SHA-256 verification
     Scan(cmd_scan::ScanArgs),
+
+    /// Search the local signed coding agent skills & plugins catalog
+    Explore(cmd_explore::ExploreArgs),
+
+    /// Run the unified rmcp Model Context Protocol server over stdio
+    Mcp(mcp_server::McpArgs),
 }
 
 fn serialize_command(cmd: &clap::Command) -> Value {
@@ -82,6 +90,8 @@ fn main() -> ExitCode {
     match cli.command {
         Some(Commands::Prompt(args)) => cmd_prompt::run(args),
         Some(Commands::Scan(args)) => cmd_scan::run(args),
+        Some(Commands::Explore(args)) => cmd_explore::run(args),
+        Some(Commands::Mcp(args)) => mcp_server::run(args),
         None => {
             let mut cmd = Cli::command();
             if let Err(err) = cmd.print_help() {

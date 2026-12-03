@@ -8,8 +8,10 @@ use thiserror::Error;
 pub mod intent_filter;
 pub mod rules;
 pub mod sep2640;
+pub mod uvx_bridge;
 
 pub use sep2640::verify_sep2640_limits_and_digests;
+pub use uvx_bridge::{build_uvx_command, run_tier2_uvx_scan, Tier2Report, Tier2Scanner};
 
 pub const MAX_BUNDLE_FILES: usize = 512;
 pub const MAX_BUNDLE_BYTES: u64 = 16 * 1024 * 1024;

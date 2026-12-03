@@ -21,6 +21,7 @@ pub use db::{
     register_sqlite_vec, save_ui_state, upsert_skill,
 };
 pub use installer::{generate_install_commands, InstallCommands};
+pub use rusqlite::Connection;
 #[cfg(feature = "onnx-embed")]
 pub use search::FastEmbedder;
 pub use search::{
