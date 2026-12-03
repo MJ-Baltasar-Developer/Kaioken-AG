@@ -1,0 +1,56 @@
+name: Catalog Indexer
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish-catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry and target
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build and run ag-indexer
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cargo run --release -p ag-indexer -- --out-dir dist/catalog
+
+      - name: Verify snapshot integrity
+        run: |
+          cd dist/catalog
+          sha256sum -c catalog.sha256
+          test -s catalog.db
+          test -s catalog.db.zst
+          test -s manifest.json
+
+      - name: Publish signed catalog snapshot to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="catalog-latest"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              dist/catalog/catalog.db.zst \
+              dist/catalog/catalog.sha256 \
+              dist/catalog/manifest.json \
+              --clobber
+          else
+            gh release create "$TAG" \
+              dist/catalog/catalog.db.zst \
+              dist/catalog/catalog.sha256 \
+              dist/catalog/manifest.json \
+              --title "Signed Catalog Snapshot (Latest)" \
+              --notes "Automated 6-hour signed SQLite catalog snapshot for ag-explorer."
+          fi
