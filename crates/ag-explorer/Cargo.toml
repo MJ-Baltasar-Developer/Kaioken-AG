@@ -1,0 +1,22 @@
+[package]
+name = "ag-explorer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = []
+onnx-embed = ["dep:fastembed"]
+
+[dependencies]
+ag-prompt = { path = "../ag-prompt" }
+ag-security = { path = "../ag-security" }
+fastembed = { version = "7.8", optional = true, default-features = false, features = ["onnx", "ort-download-binaries-rustls-tls", "hf-hub-rustls-tls", "fancy-regex"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlite-vec = "0.1"
+thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"
