@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/ag-cli", "crates/ag-ast", "crates/ag-security"]
+members = ["crates/ag-cli", "crates/ag-ast", "crates/ag-security", "crates/ag-prompt"]
 resolver = "2"
 
 [workspace.package]
