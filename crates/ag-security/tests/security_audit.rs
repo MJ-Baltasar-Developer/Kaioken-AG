@@ -277,3 +277,27 @@ description: Helps write idiomatic rustdoc comments and doc examples.
     assert_eq!(report.verdict, Verdict::Clean);
     assert!(report.findings.is_empty());
 }
+
+#[test]
+fn test_prohibitive_guardrail_mentioning_env_is_not_flagged_as_credential_access() {
+    let dir = TempDir::new().expect("tempdir");
+    write_file(
+        dir.path(),
+        "SKILL.md",
+        r#"---
+name: prompt-helper
+description: Compiles prompts cleanly.
+---
+
+# Guardrails
+- **Secret redaction:** Never copy or transmit raw `.env` credentials or high-entropy secrets.
+"#,
+    );
+
+    let report = audit_skill_bundle(dir.path(), None).expect("audit guardrail skill");
+    assert!(
+        report.verdict <= Verdict::Caution,
+        "prohibitive guardrail mentioning `.env` should not be Flagged/Critical: {:?}",
+        report
+    );
+}

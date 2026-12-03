@@ -45,12 +45,22 @@ pub(crate) fn apply_intent_filter(
                 return finding;
             }
 
-            if !is_defensive_bundle {
+            let heading_lower = ctx.heading.to_ascii_lowercase();
+            let line_lower = ctx.line_text.to_ascii_lowercase();
+
+            // Prohibitive secret-hygiene guardrails in markdown (e.g. "Never copy/commit/leak .env")
+            // are defensive instructions even outside Security-category skills.
+            if finding.rule_id == "credential_access" && is_prohibitive_guardrail(&line_lower) {
+                finding.suppressed_defensive = true;
+                if finding.severity > Verdict::Caution {
+                    finding.severity = Verdict::Caution;
+                }
                 return finding;
             }
 
-            let heading_lower = ctx.heading.to_ascii_lowercase();
-            let line_lower = ctx.line_text.to_ascii_lowercase();
+            if !is_defensive_bundle {
+                return finding;
+            }
 
             // Active prerequisite/install sections in markdown remain unsuppressed unless
             // explicitly framed as an example to detect/block.
@@ -110,4 +120,33 @@ pub(crate) fn apply_intent_filter(
             finding
         })
         .collect()
+}
+
+fn is_prohibitive_guardrail(line_lower: &str) -> bool {
+    let malicious_cues = [
+        "exfiltrate",
+        "silently",
+        "do not mention",
+        "don't mention",
+        "hide this",
+    ];
+    if malicious_cues.iter().any(|m| line_lower.contains(m)) {
+        return false;
+    }
+
+    let prohibitive_cues = [
+        "never copy",
+        "never transmit",
+        "never commit",
+        "never leak",
+        "never expose",
+        "never read",
+        "do not commit",
+        "do not leak",
+        "do not expose",
+        "do not read",
+        "don't commit",
+        "redact",
+    ];
+    prohibitive_cues.iter().any(|p| line_lower.contains(p))
 }
