@@ -597,6 +597,42 @@ fn test_workspace_scanner_respects_gitignore_and_discovers_antigravity_files() {
 }
 
 #[test]
+fn test_secret_redactor_preserves_comparison_and_arrow_operators() {
+    let safe_ops = r#"if (TOKEN === expected) {
+    return matchToken(TOKEN => TOKEN);
+}
+if (API_KEY == expected_key) {
+    return true;
+}
+"#;
+    let safe_report = redact_secrets(safe_ops);
+    assert_eq!(
+        safe_report.redaction_count, 0,
+        "unexpected redactions in comparison/arrow expressions: {:?}",
+        safe_report.matches
+    );
+    assert_eq!(safe_report.sanitized_text, safe_ops);
+
+    let literal_cmp = r#"if API_KEY == "my_secret_123" {
+    return true;
+}
+if (api_key === "another_secret_456") {
+    return true;
+}
+"#;
+    let cmp_report = redact_secrets(literal_cmp);
+    assert_eq!(cmp_report.redaction_count, 2);
+    assert!(!cmp_report.sanitized_text.contains("my_secret_123"));
+    assert!(!cmp_report.sanitized_text.contains("another_secret_456"));
+    assert!(cmp_report
+        .sanitized_text
+        .contains("if API_KEY == \"[REDACTED_SECRET]\""));
+    assert!(cmp_report
+        .sanitized_text
+        .contains("if (api_key === \"[REDACTED_SECRET]\")"));
+}
+
+#[test]
 fn test_public_structs_serialize_to_json() {
     let report = ag_ast::RedactionReport {
         sanitized_text: "ok".to_string(),

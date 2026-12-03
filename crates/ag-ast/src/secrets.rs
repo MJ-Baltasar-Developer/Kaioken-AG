@@ -215,7 +215,11 @@ fn is_placeholder_or_template(trimmed: &str) -> bool {
 
 fn is_redactable_assignment_value(key: &str, value: &str) -> bool {
     let trimmed = value.trim();
-    if is_placeholder_or_template(trimmed) || trimmed.contains('(') {
+    if is_placeholder_or_template(trimmed)
+        || trimmed.starts_with('=')
+        || trimmed.starts_with('>')
+        || trimmed.contains('(')
+    {
         return false;
     }
 
@@ -363,7 +367,7 @@ fn env_assignment_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(
-            r#"(?m)\b(?:export[ \t]+)?([A-Z][A-Z0-9_]*(?:_KEY|_SECRET|_TOKEN|_PASSWORD|_PASSWD|_PWD|_CREDENTIAL)|AWS_SECRET_ACCESS_KEY|AWS_ACCESS_KEY_ID|AWS_SESSION_TOKEN|API_KEY|API_SECRET|DATABASE_URL|DB_PASSWORD|PASSWORD|TOKEN|SECRET)[ \t]*=[ \t]*(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s#\r\n;'"]+))"#,
+            r#"(?m)\b(?:export[ \t]+)?([A-Z][A-Z0-9_]*(?:_KEY|_SECRET|_TOKEN|_PASSWORD|_PASSWD|_PWD|_CREDENTIAL)|AWS_SECRET_ACCESS_KEY|AWS_ACCESS_KEY_ID|AWS_SESSION_TOKEN|API_KEY|API_SECRET|DATABASE_URL|DB_PASSWORD|PASSWORD|TOKEN|SECRET)[ \t]*(?:!?={1,3}[ \t]*(?:"([^"\r\n]+)"|'([^'\r\n]+)')|=[ \t]*([^\s#\r\n;'"=>][^\s#\r\n;'"]*))"#,
         )
         .expect("valid env_assignment_regex")
     })
@@ -373,7 +377,7 @@ fn quoted_secret_assignment_regex() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(
-            r#"(?i)\b(?:aws_secret_access_key|aws_access_key_id|aws_session_token|api_key|api_secret|secret_key|access_token|auth_token|private_key|client_secret|db_password|openai_api_key|anthropic_api_key|gemini_api_key|google_api_key|github_token|stripe_secret_key|[a-z0-9_]*_(?:api_key|secret_key|access_key|client_secret|auth_token|access_token|password))\b"?[ \t]*[:=][ \t]*(?:"([^"\r\n]{6,})"|'([^'\r\n]{6,})')"#,
+            r#"(?i)\b(?:aws_secret_access_key|aws_access_key_id|aws_session_token|api_key|api_secret|secret_key|access_token|auth_token|private_key|client_secret|db_password|openai_api_key|anthropic_api_key|gemini_api_key|google_api_key|github_token|stripe_secret_key|[a-z0-9_]*_(?:api_key|secret_key|access_key|client_secret|auth_token|access_token|password))\b"?[ \t]*(?::|!?={1,3})[ \t]*(?:"([^"\r\n]{6,})"|'([^'\r\n]{6,})')"#,
         )
         .expect("valid quoted_secret_assignment_regex")
     })
