@@ -3,6 +3,7 @@
   "displayName": "Antigravity Prompt Engineer & Skills Explorer",
   "version": "0.1.0",
   "description": "Deterministic prompt engineering, AST skeletonization, security auditing, and offline hybrid skills discovery for coding agents.",
+  "logo": "assets/logo.svg",
   "author": {
     "name": "ag-suite contributors"
   },
