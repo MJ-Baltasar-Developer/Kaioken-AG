@@ -1,0 +1,70 @@
+name: Release ag-suite
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-rust-binaries:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            bin: ag-suite
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            bin: ag-suite
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bin: ag-suite.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+      - name: Build ag-suite CLI & MCP server
+        run: cargo build --release -p ag-cli --target ${{ matrix.target }}
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ag-suite-${{ matrix.target }}
+          path: target/${{ matrix.target }}/release/${{ matrix.bin }}
+
+  package-and-publish-vsix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Build MCP UI, Desktop frontend, and VS Code / Open VSX extension
+        run: |
+          npm --workspace=@ag-suite/ui test
+          npm --workspace=@ag-suite/mcp-ui run build
+          npm --workspace=@ag-suite/mcp-ui test
+          npm --workspace=@ag-suite/vscode-ext test
+          npm --workspace=@ag-suite/vscode-ext run package
+      - name: Publish to Open VSX Registry
+        if: startsWith(github.ref, 'refs/tags/v') && env.OVSX_PAT != ''
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: npx ovsx publish apps/vscode-ext/dist/*.vsix -p "$OVSX_PAT"
+      - name: Publish to Visual Studio Marketplace
+        if: startsWith(github.ref, 'refs/tags/v') && env.VSCE_PAT != ''
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: npx @vscode/vsce publish --packagePath apps/vscode-ext/dist/*.vsix -p "$VSCE_PAT"
+      - name: Upload .vsix artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ag-suite-vsix
+          path: apps/vscode-ext/dist/*.vsix

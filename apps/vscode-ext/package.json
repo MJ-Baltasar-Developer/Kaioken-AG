@@ -1,0 +1,53 @@
+{
+  "name": "@ag-suite/vscode-ext",
+  "displayName": "Antigravity Prompt Engineer & Skills Explorer",
+  "description": "Compile cache-friendly prompts, redact secrets, explore coding agent skills, and monitor Antigravity's 20,000-token customization budget.",
+  "version": "0.1.0",
+  "publisher": "ag-suite",
+  "license": "MIT OR Apache-2.0",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other",
+    "Programming Languages"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "agSuite.openPromptForge",
+        "title": "ag-suite: Open Prompt Forge"
+      },
+      {
+        "command": "agSuite.openSkillsExplorer",
+        "title": "ag-suite: Open Skills & Plugins Explorer"
+      },
+      {
+        "command": "agSuite.compileSelection",
+        "title": "ag-suite: Compile Selected Code into Prompt"
+      },
+      {
+        "command": "agSuite.runHeadlessAgy",
+        "title": "ag-suite: Run Headless agy -p Prompt"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node scripts/build-ext.mjs",
+    "package": "node scripts/package-vsix.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ag-suite/ui": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.4"
+  }
+}
