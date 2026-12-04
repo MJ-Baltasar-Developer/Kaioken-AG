@@ -4,8 +4,8 @@ use std::sync::{Arc, Mutex};
 
 use ag_ast::scan_workspace;
 use ag_explorer::{
-    generate_install_commands, hybrid_search, simulate_antigravity_budget, Connection,
-    DeterministicEmbedder, SearchQuery, SkillCategory, SkillFootprint,
+    generate_install_commands, hybrid_search, save_ui_state, simulate_antigravity_budget,
+    Connection, DeterministicEmbedder, SearchQuery, SkillCategory, SkillFootprint,
 };
 use ag_prompt::{compile_prompt, count_tokens_offline, CompileRequest, TargetMode, TokenProvider};
 use ag_security::audit_skill_bundle;
@@ -33,6 +33,9 @@ const SKILLS_EXPLORER_SKILL_MD: &str =
 
 const PROMPT_ENGINEER_URI: &str = "skills://prompt-engineer/SKILL.md";
 const SKILLS_EXPLORER_URI: &str = "skills://skills-explorer/SKILL.md";
+const PROMPT_CARD_UI_URI: &str = "ui://ag-suite/prompt-card.html";
+const EXPLORER_PANEL_UI_URI: &str = "ui://ag-suite/explorer-panel.html";
+const MCP_APP_MIME: &str = "text/html;profile=mcp-app";
 
 #[derive(Debug, Args)]
 pub struct McpArgs {
@@ -125,6 +128,14 @@ struct SimulateBudgetParams {
     /// Candidate skill footprints to add
     #[serde(default)]
     candidates: Vec<BudgetFootprintParam>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+struct PersistUiStateParams {
+    /// State key to persist eagerly into SQLite ui_state
+    key: String,
+    /// JSON-serialized state value
+    value_json: String,
 }
 
 #[derive(Clone)]
@@ -304,6 +315,28 @@ impl AgSuiteMcpServer {
             .map_err(|e| McpError::internal_error(e.to_string(), None))?;
         Ok(CallToolResult::success(vec![ContentBlock::text(text)]))
     }
+
+    #[tool(
+        description = "Eagerly persist UI state edits to SQLite inside $AG_DATA_DIR (Antigravity does not emit ui/resource-teardown)."
+    )]
+    async fn persist_ui_state(
+        &self,
+        Parameters(params): Parameters<PersistUiStateParams>,
+    ) -> Result<CallToolResult, McpError> {
+        let conn = self
+            .catalog
+            .lock()
+            .map_err(|e| McpError::internal_error(format!("catalog lock poisoned: {e}"), None))?;
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
+        save_ui_state(&conn, &params.key, &params.value_json, now)
+            .map_err(|e| McpError::internal_error(format!("persist_ui_state failed: {e}"), None))?;
+        Ok(CallToolResult::success(vec![ContentBlock::text(
+            r#"{"ok":true}"#,
+        )]))
+    }
 }
 
 #[tool_handler]
@@ -353,10 +386,24 @@ impl ServerHandler for AgSuiteMcpServer {
             .with_description("Coding Agent Skills & Plugins Explorer SKILL.md (SEP-2640)")
             .with_mime_type("text/markdown");
 
-        Ok(ListResourcesResult::with_all_items(vec![
-            prompt_res,
-            explorer_res,
-        ]))
+        let mut resources = vec![prompt_res, explorer_res];
+
+        // Expose ui:// MCP App resources only when client advertises io.modelcontextprotocol/ui.
+        let ui_capable = self.client_supports_ui.lock().map(|g| *g).unwrap_or(false);
+        if ui_capable {
+            resources.push(
+                Resource::new(PROMPT_CARD_UI_URI, "ag-suite-prompt-card")
+                    .with_description("Interactive Prompt Forge MCP App (single-file HTML)")
+                    .with_mime_type(MCP_APP_MIME),
+            );
+            resources.push(
+                Resource::new(EXPLORER_PANEL_UI_URI, "ag-suite-explorer-panel")
+                    .with_description("Interactive Skills & Plugins Explorer Aux Pane MCP App")
+                    .with_mime_type(MCP_APP_MIME),
+            );
+        }
+
+        Ok(ListResourcesResult::with_all_items(resources))
     }
 
     async fn read_resource(
@@ -364,9 +411,17 @@ impl ServerHandler for AgSuiteMcpServer {
         request: ReadResourceRequestParams,
         _context: RequestContext<RoleServer>,
     ) -> Result<ReadResourceResponse, McpError> {
-        let text = match request.uri.as_str() {
-            PROMPT_ENGINEER_URI => PROMPT_ENGINEER_SKILL_MD,
-            SKILLS_EXPLORER_URI => SKILLS_EXPLORER_SKILL_MD,
+        let (mime, text) = match request.uri.as_str() {
+            PROMPT_ENGINEER_URI => ("text/markdown", PROMPT_ENGINEER_SKILL_MD.to_string()),
+            SKILLS_EXPLORER_URI => ("text/markdown", SKILLS_EXPLORER_SKILL_MD.to_string()),
+            PROMPT_CARD_UI_URI => (
+                MCP_APP_MIME,
+                load_mcp_ui_bundle("AG_PROMPT_CARD_HTML", "prompt-card.html")?,
+            ),
+            EXPLORER_PANEL_UI_URI => (
+                MCP_APP_MIME,
+                load_mcp_ui_bundle("AG_EXPLORER_PANEL_HTML", "explorer-panel.html")?,
+            ),
             other => {
                 return Err(McpError::resource_not_found(
                     format!("unknown resource URI: {other}"),
@@ -378,8 +433,8 @@ impl ServerHandler for AgSuiteMcpServer {
         Ok(
             ReadResourceResult::new(vec![ResourceContents::TextResourceContents {
                 uri: request.uri,
-                mime_type: Some("text/markdown".to_string()),
-                text: text.to_string(),
+                mime_type: Some(mime.to_string()),
+                text,
                 meta: None,
             }])
             .into(),
@@ -418,6 +473,41 @@ impl ServerHandler for AgSuiteMcpServer {
             explorer_skill,
         ]))
     }
+}
+
+fn load_mcp_ui_bundle(env_override: &str, filename: &str) -> Result<String, McpError> {
+    if let Ok(path) = std::env::var(env_override) {
+        if !path.trim().is_empty() {
+            return std::fs::read_to_string(&path).map_err(|e| {
+                McpError::internal_error(
+                    format!("failed to read {env_override} ({path}): {e}"),
+                    None,
+                )
+            });
+        }
+    }
+
+    let candidates = [
+        PathBuf::from("apps/mcp-ui/dist").join(filename),
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../apps/mcp-ui/dist")
+            .join(filename),
+    ];
+    for candidate in &candidates {
+        if candidate.is_file() {
+            return std::fs::read_to_string(candidate).map_err(|e| {
+                McpError::internal_error(
+                    format!("failed to read UI bundle '{}': {e}", candidate.display()),
+                    None,
+                )
+            });
+        }
+    }
+
+    Err(McpError::resource_not_found(
+        format!("MCP App bundle '{filename}' not built yet; run `npm --workspace=@ag-suite/mcp-ui run build`"),
+        None,
+    ))
 }
 
 fn parse_provider(raw: Option<&str>) -> TokenProvider {

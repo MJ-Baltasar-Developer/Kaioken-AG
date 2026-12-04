@@ -1,0 +1,18 @@
+[package]
+name = "ag-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Tauri v2 offline desktop backend for ag-suite (No-Agent Mode)"
+
+[dependencies]
+ag-ast = { path = "../../../crates/ag-ast" }
+ag-explorer = { path = "../../../crates/ag-explorer" }
+ag-indexer = { path = "../../../indexer" }
+ag-prompt = { path = "../../../crates/ag-prompt" }
+ag-security = { path = "../../../crates/ag-security" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"

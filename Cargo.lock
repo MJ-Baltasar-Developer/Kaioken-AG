@@ -46,6 +46,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ag-desktop"
+version = "0.1.0"
+dependencies = [
+ "ag-ast",
+ "ag-explorer",
+ "ag-indexer",
+ "ag-prompt",
+ "ag-security",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "ag-explorer"
 version = "0.1.0"
 dependencies = [
