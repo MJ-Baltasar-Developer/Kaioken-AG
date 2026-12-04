@@ -60,6 +60,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ag-evals"
+version = "0.1.0"
+dependencies = [
+ "ag-ast",
+ "ag-explorer",
+ "ag-indexer",
+ "ag-prompt",
+ "ag-security",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "ag-explorer"
 version = "0.1.0"
 dependencies = [
