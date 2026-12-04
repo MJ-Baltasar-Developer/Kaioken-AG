@@ -3,5 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "Antigravity Prompt Engineer and Coding Agent Skills Explorer monorepo",
-  "license": "MIT OR Apache-2.0"
+  "license": "MIT OR Apache-2.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ]
 }
