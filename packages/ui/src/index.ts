@@ -1,4 +1,8 @@
 export * from './bridge';
+export { KaiokenLogo } from './components/KaiokenLogo';
+export type { KaiokenLogoProps } from './components/KaiokenLogo';
+export { Dashboard } from './components/Dashboard';
+export type { DashboardProps } from './components/Dashboard';
 export { SecurityBadge } from './components/SecurityBadge';
 export type { SecurityBadgeProps } from './components/SecurityBadge';
 export { BudgetGauge } from './components/BudgetGauge';

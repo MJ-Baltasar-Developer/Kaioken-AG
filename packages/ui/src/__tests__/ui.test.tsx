@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ALL_SKILL_CATEGORIES,
+  Dashboard,
   PromptForge,
   SkillsExplorer,
   type CompilePromptInput,
@@ -124,7 +125,41 @@ function createMockBridge(): HostBridge & {
 }
 
 describe('@ag-suite/ui', () => {
-  it('PromptForge renders Zero-LLM deterministic output, cache-prefix badge, offline estimate disclaimer, and opt-in BYOK/Ollama toggle', async () => {
+  it('Dashboard renders organized 3-step workflow, Skill Space summary, and launches quick prompts', () => {
+    const onNavigate = vi.fn();
+    const onQuickPrompt = vi.fn();
+
+    render(
+      <Dashboard
+        budget={{
+          installed_tokens: 2400,
+          candidate_tokens: 0,
+          projected_total_tokens: 2400,
+          ceiling_tokens: 20000,
+          remaining_tokens: 17600,
+          eviction_risk: false,
+          truncated_skills: [],
+        }}
+        activeSkills={[
+          { name: 'trailofbits-security-skills', skill_md_bytes: 8200, estimated_tokens: 2400 },
+        ]}
+        onNavigate={onNavigate}
+        onQuickPrompt={onQuickPrompt}
+      />,
+    );
+
+    expect(screen.getByText(/Welcome to Kaioken-AG/i)).toBeInTheDocument();
+    expect(screen.getByText(/Pick Safe Skills/i)).toBeInTheDocument();
+    expect(screen.getByText(/Build a Clear Prompt/i)).toBeInTheDocument();
+
+    const quickInput = screen.getByLabelText(/Quick start prompt/i);
+    fireEvent.change(quickInput, { target: { value: 'Add dark mode toggle' } });
+    fireEvent.click(screen.getByRole('button', { name: /Build Prompt/i }));
+
+    expect(onQuickPrompt).toHaveBeenCalledWith('Add dark mode toggle');
+  });
+
+  it('PromptForge renders plain-English Prompt Studio controls, cache badge, privacy notice, and optional AI polish drawer', async () => {
     const bridge = createMockBridge();
     render(
       <PromptForge
@@ -134,25 +169,25 @@ describe('@ag-suite/ui', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/Zero-LLM/i)).toBeInTheDocument();
-      expect(screen.getByText(/Cache-Prefix Valid/i)).toBeInTheDocument();
+      expect(screen.getByText(/Instant & Offline/i)).toBeInTheDocument();
+      expect(screen.getByText(/Fast Caching Ready/i)).toBeInTheDocument();
       expect(screen.getByText(/Offline estimate via o200k_base/i)).toBeInTheDocument();
-      expect(screen.getByText(/1 Secret Redacted/i)).toBeInTheDocument();
+      expect(screen.getByText(/1 Private Key Hidden/i)).toBeInTheDocument();
     });
 
-    // Opt-in BYOK / Ollama drawer must be hidden by default.
-    expect(screen.queryByLabelText(/BYOK Provider/i)).not.toBeInTheDocument();
+    // Optional AI polish drawer must be hidden by default.
+    expect(screen.queryByLabelText(/AI Service/i)).not.toBeInTheDocument();
 
-    const byokToggle = screen.getByLabelText(/BYOK \/ Local Ollama/i);
-    fireEvent.click(byokToggle);
+    const polishToggle = screen.getByLabelText(/Polish with AI/i);
+    fireEvent.click(polishToggle);
 
     await waitFor(() => {
-      expect(screen.getByLabelText(/BYOK Provider/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/AI Service/i)).toBeInTheDocument();
     });
     expect(bridge.persistSpy).toHaveBeenCalled();
   });
 
-  it('SkillsExplorer renders 6 category tabs, hides Critical skills by default, updates 20k BudgetGauge, and persists eagerly', async () => {
+  it('SkillsExplorer renders 6 category chips, hides Blocked skills by default, updates Skill Space gauge, and persists eagerly', async () => {
     const bridge = createMockBridge();
     render(
       <SkillsExplorer
@@ -167,35 +202,28 @@ describe('@ag-suite/ui', () => {
       />,
     );
 
-    // All 6 required category tabs exist.
     for (const cat of ALL_SKILL_CATEGORIES) {
       expect(screen.getByRole('button', { name: cat })).toBeInTheDocument();
     }
 
-    // Critical skill is hidden by default (`include_critical: false`).
     await waitFor(() => {
       expect(screen.getByText('trailofbits-security-skills')).toBeInTheDocument();
     });
     expect(screen.queryByText('clawhavoc-dropper')).not.toBeInTheDocument();
 
-    // Toggling "Show flagged skills" reveals the Critical skill and triggers eager persistState.
-    const critToggle = screen.getByLabelText(/Show flagged skills/i);
-    fireEvent.click(critToggle);
+    const riskyToggle = screen.getByLabelText(/Include blocked \/ risky skills/i);
+    fireEvent.click(riskyToggle);
 
     await waitFor(() => {
       expect(screen.getByText('clawhavoc-dropper')).toBeInTheDocument();
     });
-    expect(bridge.persistSpy).toHaveBeenCalledWith(
-      'explorer.include_critical',
-      true,
-    );
+    expect(bridge.persistSpy).toHaveBeenCalledWith('explorer.include_critical', true);
 
-    // Staging a skill pushing total over 20,000 tokens triggers eviction risk warning + eager persist.
-    const stageButtons = screen.getAllByRole('button', { name: /Stage Skill/i });
-    fireEvent.click(stageButtons[0]);
+    const addButtons = screen.getAllByRole('button', { name: /\+ Add to Setup/i });
+    fireEvent.click(addButtons[0]);
 
     await waitFor(() => {
-      expect(screen.getByText(/EVICTION RISK/i)).toBeInTheDocument();
+      expect(screen.getByText(/Too many skills selected/i)).toBeInTheDocument();
     });
     expect(bridge.persistSpy).toHaveBeenCalledWith(
       'explorer.staged_skills',

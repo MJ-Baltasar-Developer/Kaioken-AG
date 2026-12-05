@@ -14,6 +14,7 @@ export interface SkillsExplorerProps {
   bridge: HostBridge;
   installedSkills?: SkillFootprint[];
   detectedStack?: string[];
+  onStagedChange?: (skills: SkillFootprint[], budget: BudgetSimulation) => void;
 }
 
 const DEFAULT_BUDGET: BudgetSimulation = {
@@ -29,10 +30,17 @@ const DEFAULT_BUDGET: BudgetSimulation = {
 const EMPTY_FOOTPRINTS: SkillFootprint[] = [];
 const EMPTY_STACK: string[] = [];
 
+const TRUST_LABELS: Record<string, string> = {
+  official_vendor: 'Official',
+  verified_community: 'Verified',
+  unverified_community: 'Community',
+};
+
 export function SkillsExplorer({
   bridge,
   installedSkills = EMPTY_FOOTPRINTS,
   detectedStack = EMPTY_STACK,
+  onStagedChange,
 }: SkillsExplorerProps): React.ReactElement {
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<SkillCategory | 'All'>('All');
@@ -79,13 +87,15 @@ export function SkillsExplorer({
     bridge
       .simulateBudget(installedSkills, stagedCandidates)
       .then((sim) => {
-        if (active) setBudget(sim);
+        if (!active) return;
+        setBudget(sim);
+        onStagedChange?.(stagedCandidates, sim);
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [bridge, installedSkills, stagedCandidates]);
+  }, [bridge, installedSkills, stagedCandidates, onStagedChange]);
 
   const handleCategoryChange = (cat: SkillCategory | 'All') => {
     setSelectedCategory(cat);
@@ -110,9 +120,9 @@ export function SkillsExplorer({
       <BudgetGauge simulation={budget} />
 
       <div className="ag-row">
-        <div style={{ flex: 1, minWidth: 220 }}>
+        <div style={{ flex: 1, minWidth: 240 }}>
           <label className="ag-label" htmlFor="ag-explorer-search">
-            Search Catalog (Offline Hybrid FTS5 + Vector)
+            Find Skills &amp; Plugins
           </label>
           <input
             id="ag-explorer-search"
@@ -123,7 +133,7 @@ export function SkillsExplorer({
               setQuery(e.target.value);
               void bridge.persistState('explorer.query', e.target.value);
             }}
-            placeholder="Search skills (FTS5-safe: C++, a11y, auth, postgres)..."
+            placeholder="Search by tool or topic (e.g. React, database, testing, security)..."
           />
         </div>
 
@@ -133,8 +143,9 @@ export function SkillsExplorer({
             alignItems: 'center',
             gap: 8,
             cursor: 'pointer',
-            fontSize: 12,
-            marginTop: 18,
+            fontSize: 13,
+            color: 'var(--ag-text-secondary)',
+            marginTop: 22,
           }}
         >
           <input
@@ -142,11 +153,11 @@ export function SkillsExplorer({
             checked={includeCritical}
             onChange={(e) => handleCriticalToggle(e.target.checked)}
           />
-          <span>Show flagged skills (Critical)</span>
+          <span>Include blocked / risky skills</span>
         </label>
       </div>
 
-      <div className="ag-group" style={{ marginTop: 12 }} role="group" aria-label="Categories">
+      <div className="ag-group" style={{ marginTop: 14 }} role="group" aria-label="Categories">
         <button
           type="button"
           className={`ag-btn ${selectedCategory === 'All' ? 'ag-btn-active' : ''}`}
@@ -172,34 +183,44 @@ export function SkillsExplorer({
           return (
             <article
               key={item.skill.id}
-              className={`ag-skill-card ${item.skill.verdict === 'critical' ? 'critical' : ''}`}
+              className={`ag-skill-card ${
+                item.skill.verdict === 'critical'
+                  ? 'critical'
+                  : isStaged
+                    ? 'staged'
+                    : ''
+              }`.trim()}
               style={{ ['--ag-stagger' as string]: Math.min(idx, 6) }}
             >
-              <div className="ag-row">
+              <div className="ag-row" style={{ alignItems: 'flex-start' }}>
                 <div>
-                  <h4 className="ag-heading">{item.skill.name}</h4>
-                  <div style={{ fontSize: 11, color: 'var(--ag-text-muted)', fontFamily: 'var(--ag-font-mono)' }}>
-                    {item.skill.source_repo} · {item.skill.estimated_tokens} tok
+                  <h4 className="ag-heading" style={{ fontSize: 15 }}>
+                    {item.skill.name}
+                  </h4>
+                  <div style={{ fontSize: 12, color: 'var(--ag-text-muted)', marginTop: 2 }}>
+                    {item.skill.source_repo} · {item.skill.estimated_tokens.toLocaleString()} tokens
                   </div>
                 </div>
                 <SecurityBadge verdict={item.skill.verdict} />
               </div>
 
-              <p style={{ margin: 0, fontSize: 12.5, color: 'var(--ag-text-secondary)' }}>
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--ag-text-secondary)', flex: 1 }}>
                 {item.skill.description}
               </p>
 
               <div className="ag-row">
                 <div className="ag-group">
-                  <span className="ag-badge ag-badge-info">{item.skill.trust_tier}</span>
-                  <span className="ag-badge ag-badge-neutral">{item.skill.primary_category}</span>
+                  <span className="ag-badge ag-badge-brand">
+                    {TRUST_LABELS[item.skill.trust_tier] ?? item.skill.trust_tier}
+                  </span>
+                  <span className="ag-badge ag-badge-info">{item.skill.primary_category}</span>
                 </div>
                 <button
                   type="button"
-                  className={`ag-btn ${isStaged ? 'ag-btn-primary' : ''}`}
+                  className={`ag-btn ${isStaged ? 'ag-btn-added' : ''}`}
                   onClick={() => handleStageToggle(item.skill.id)}
                 >
-                  {isStaged ? 'Staged' : 'Stage Skill'}
+                  {isStaged ? 'Added ✓' : '+ Add to Setup'}
                 </button>
               </div>
             </article>

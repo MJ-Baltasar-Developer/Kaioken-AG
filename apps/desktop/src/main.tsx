@@ -1,13 +1,33 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { PromptForge, SkillsExplorer } from '@ag-suite/ui';
+import {
+  Dashboard,
+  KaiokenLogo,
+  PromptForge,
+  SkillsExplorer,
+  type BudgetSimulation,
+  type SkillFootprint,
+} from '@ag-suite/ui';
 import '@ag-suite/ui/tokens.css';
 import { createDesktopHostBridge } from './tauri-bridge';
 
+const INITIAL_BUDGET: BudgetSimulation = {
+  installed_tokens: 0,
+  candidate_tokens: 0,
+  projected_total_tokens: 0,
+  ceiling_tokens: 20000,
+  remaining_tokens: 20000,
+  eviction_risk: false,
+  truncated_skills: [],
+};
+
 function DesktopApp(): React.ReactElement {
   const bridge = useMemo(() => createDesktopHostBridge(), []);
-  const [view, setView] = useState<'forge' | 'explorer'>('forge');
+  const [view, setView] = useState<'dashboard' | 'studio' | 'explorer'>('dashboard');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [studioGoal, setStudioGoal] = useState('');
+  const [stagedSkills, setStagedSkills] = useState<SkillFootprint[]>([]);
+  const [budget, setBudget] = useState<BudgetSimulation>(INITIAL_BUDGET);
 
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -16,41 +36,95 @@ function DesktopApp(): React.ReactElement {
     void bridge.persistState('desktop.theme', next);
   };
 
-  return (
-    <div style={{ maxWidth: 1200, margin: '0 auto', padding: 18 }}>
-      <header className="ag-row" style={{ marginBottom: 14 }}>
-        <div className="ag-group">
-          <h1 className="ag-heading" style={{ fontSize: 16 }}>
-            ag-suite Desktop Workbench
-          </h1>
-          <span className="ag-badge ag-badge-ok">100% Offline No-Agent Mode</span>
-        </div>
-        <div className="ag-group">
-          <button
-            type="button"
-            className={`ag-btn ${view === 'forge' ? 'ag-btn-active' : ''}`}
-            onClick={() => setView('forge')}
-          >
-            Prompt Forge
-          </button>
-          <button
-            type="button"
-            className={`ag-btn ${view === 'explorer' ? 'ag-btn-active' : ''}`}
-            onClick={() => setView('explorer')}
-          >
-            Skills &amp; Plugins Explorer
-          </button>
-          <button type="button" className="ag-btn" onClick={toggleTheme}>
-            Theme: {theme === 'dark' ? 'Code Dark' : 'Light'}
-          </button>
-        </div>
-      </header>
+  const handleQuickPrompt = useCallback((goal: string) => {
+    setStudioGoal(goal);
+    setView('studio');
+  }, []);
 
-      {view === 'forge' ? (
-        <PromptForge bridge={bridge} initialMode="no_agent_desktop" />
-      ) : (
-        <SkillsExplorer bridge={bridge} />
-      )}
+  const handleStagedChange = useCallback(
+    (skills: SkillFootprint[], sim: BudgetSimulation) => {
+      setStagedSkills(skills);
+      setBudget(sim);
+    },
+    [],
+  );
+
+  return (
+    <div className="ag-root">
+      <div style={{ maxWidth: 1180, margin: '0 auto', padding: '22px 22px 48px' }}>
+        <header className="ag-topbar">
+          <div
+            className="ag-group"
+            style={{ gap: 12, cursor: 'pointer' }}
+            onClick={() => setView('dashboard')}
+          >
+            <KaiokenLogo size={40} />
+            <div>
+              <div className="ag-group" style={{ gap: 8 }}>
+                <h1 className="ag-heading" style={{ fontSize: 17 }}>
+                  Kaioken-AG
+                </h1>
+                <span className="ag-badge ag-badge-ok">Offline Ready</span>
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--ag-text-muted)' }}>
+                Smart prompts &amp; safe skills for your coding assistant
+              </div>
+            </div>
+          </div>
+
+          <nav className="ag-nav-tabs" aria-label="Workspace views">
+            <button
+              type="button"
+              className={`ag-nav-tab ${view === 'dashboard' ? 'active' : ''}`}
+              onClick={() => setView('dashboard')}
+            >
+              Dashboard
+            </button>
+            <button
+              type="button"
+              className={`ag-nav-tab ${view === 'studio' ? 'active' : ''}`}
+              onClick={() => setView('studio')}
+            >
+              Prompt Studio
+            </button>
+            <button
+              type="button"
+              className={`ag-nav-tab ${view === 'explorer' ? 'active' : ''}`}
+              onClick={() => setView('explorer')}
+            >
+              Skills &amp; Plugins
+              {stagedSkills.length > 0 && (
+                <span className="ag-badge ag-badge-brand" style={{ padding: '1px 7px', fontSize: 11 }}>
+                  {stagedSkills.length}
+                </span>
+              )}
+            </button>
+          </nav>
+
+          <button type="button" className="ag-btn" onClick={toggleTheme}>
+            {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+          </button>
+        </header>
+
+        {view === 'dashboard' && (
+          <Dashboard
+            budget={budget}
+            activeSkills={stagedSkills}
+            onNavigate={setView}
+            onQuickPrompt={handleQuickPrompt}
+          />
+        )}
+        {view === 'studio' && (
+          <PromptForge
+            bridge={bridge}
+            initialGoal={studioGoal}
+            initialMode="no_agent_desktop"
+          />
+        )}
+        {view === 'explorer' && (
+          <SkillsExplorer bridge={bridge} onStagedChange={handleStagedChange} />
+        )}
+      </div>
     </div>
   );
 }

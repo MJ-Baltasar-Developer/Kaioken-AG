@@ -21,10 +21,13 @@
 
 ## Visual Preview
 
-### Prompt Forge (Zero-LLM Deterministic Mode + Secret Redaction + Cache-Prefix Meter)
-![Prompt Forge UI](docs/images/prompt-forge.png)
+### Dashboard (Guided 3-Step Workflow + Live Skill Space & Quick Start)
+![Kaioken-AG Dashboard UI](docs/images/dashboard.png)
 
-### Skills & Plugins Explorer (6 Categories + 20,000-Token Budget Gauge + Critical Security Gate)
+### Prompt Studio (Instant & Offline + Privacy Guard + Optional AI Polish)
+![Prompt Studio UI](docs/images/prompt-forge.png)
+
+### Skills & Plugins Explorer (Safe Skill Search + Skill Space Meter + Risk Filter)
 ![Skills and Plugins Explorer UI](docs/images/skills-explorer.png)
 
 ---
@@ -49,7 +52,7 @@ flowchart LR
     end
 
     subgraph UISurface["Shared React 19 UI Surface"]
-        UI["packages/ui<br/>PromptForge + SkillsExplorer + BudgetGauge"]
+        UI["packages/ui<br/>Dashboard + Prompt Studio + Skills Explorer + KaiokenLogo"]
         MCPUI["apps/mcp-ui<br/>Single-file ui:// HTML (~691 kB)"]
         DESK["apps/desktop<br/>Tauri v2 Offline Desktop"]
         VSC["apps/vscode-ext<br/>Dual VS Code / Open VSX .vsix"]

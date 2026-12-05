@@ -6,10 +6,10 @@ export interface SecurityBadgeProps {
 }
 
 const VERDICT_META: Record<Verdict, { label: string; className: string }> = {
-  clean: { label: 'CLEAN', className: 'ag-badge ag-badge-ok' },
-  caution: { label: 'CAUTION', className: 'ag-badge ag-badge-warn' },
-  flagged: { label: 'FLAGGED', className: 'ag-badge ag-badge-warn' },
-  critical: { label: 'CRITICAL', className: 'ag-badge ag-badge-danger' },
+  clean: { label: 'Safe', className: 'ag-badge ag-badge-ok' },
+  caution: { label: 'Review', className: 'ag-badge ag-badge-warn' },
+  flagged: { label: 'Warning', className: 'ag-badge ag-badge-warn' },
+  critical: { label: 'Blocked', className: 'ag-badge ag-badge-danger' },
 };
 
 export function SecurityBadge({ verdict }: SecurityBadgeProps): React.ReactElement {
