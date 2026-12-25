@@ -36,8 +36,22 @@ Date: 2026-12-25
 
 A browser check found one bug: answers that arrived at the same moment could overwrite each other. It was reproduced with a failing test, then fixed.
 
+Before going online, the main path was also done by keyboard alone, and no movement ran with reduced motion on. The live page is identical to the tested build.
+
 ### Not checked yet
-A real phone, the reduced-motion setting in a real browser, a screen reader, a full keyboard walk, other browsers, and the prompts inside Antigravity.
+A real phone, a screen reader, other browsers, and the prompts inside Antigravity.
 
 ### Changes from the plan
 Built before the tests with other people, by the user's decision.
+
+### Second try by the user, 2026-12-25
+Idea: a baseball game about the East Asia Baseball Cup 2026, with random teams. The prompt was judged by reading it, not by running it in Antigravity.
+
+| Fault found | Change |
+| --- | --- |
+| "Never use made-up information" contradicted the random teams | New answer: "Made-up is fine for now" |
+| Nothing kept a huge idea small | New question: "What should the first version do?" |
+| Nothing said where it runs | New question for new projects: "Where will it run?" |
+| No good test for a game or app | New test to tap: "Use it start to finish" |
+
+All 35 tests pass. The idea is now one of them.

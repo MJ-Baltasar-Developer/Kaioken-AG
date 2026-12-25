@@ -36,7 +36,7 @@ Ten comparisons are a go or no-go check, not proof. The Antigravity result decid
 ## Scope
 1. A web page that opens without an install, account or API key.
 2. Antigravity, shown first: **Build or add something** and **Fix a problem**. Schoolwork: **Explain it to me** and **Check my draft**. More modes only if testers ask for them.
-3. Three short questions per mode, or four for an existing project. Every question can be skipped.
+3. Three short questions per mode, or five when building something. Every question can be skipped.
 4. Always full power, called **x10**: it adds the answers and starts with a plan in Antigravity, or with coaching in schoolwork. One option skips that step for tiny jobs.
 5. Before and after side by side, with one short reason for each addition.
 6. Copy, then paste into Antigravity or a chatbot.

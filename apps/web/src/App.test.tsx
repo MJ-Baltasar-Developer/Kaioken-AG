@@ -69,6 +69,6 @@ it('keeps every answer when several arrive at the same moment', () => {
   act(() => {
     for (const name of ['New project', 'From the internet', 'Show me it working', 'Try mistakes']) screen.getByRole('button', { name }).click();
   });
-  expect(screen.getByText('3 of 3 answered. Skip any you like.')).toBeTruthy();
+  expect(screen.getByText('3 of 5 answered. Skip any you like.')).toBeTruthy();
   expect(screen.getByRole('button', { name: /^Show it to me working.*Try wrong and empty/ })).toBeTruthy();
 });

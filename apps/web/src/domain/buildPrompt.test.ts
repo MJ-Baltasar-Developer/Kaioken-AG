@@ -27,6 +27,30 @@ describe('buildPrompt', () => {
     );
   });
 
+  it('fits a big game idea: a small first version, a place to run, and made-up teams', () => {
+    const prompt = text(
+      draft('build', {
+        idea: 'a 3D baseball game about the East Asia Baseball Cup 2026',
+        picks: { start: ['New project'], where: ['Browser'], first: ['Help me choose'], data: ['Made-up is fine for now'], done: ['Use it start to finish'] },
+        texts: { first: 'one batter against one pitcher for half an inning' },
+      }),
+    );
+    expect(prompt.split('\n').slice(2, 7)).toEqual([
+      'This is a new project. Pick beginner-friendly tools and tell me why you chose them.',
+      'It should run in the browser.',
+      'First version only: one batter against one pitcher for half an inning. Suggest the smallest version that is still useful or fun, and list what to leave for later.',
+      'Made-up information is fine for now. Label it clearly, so I can replace it later.',
+      'It works when I can use it from start to finish without problems.',
+    ]);
+    expect(prompt).not.toContain('Never use made-up');
+  });
+
+  it('asks where it will run only for a new project', () => {
+    const ids = (start: string[]) => activeQuestions(draft('build', { picks: { start } })).map((q) => q.id);
+    expect(ids(['New project'])).toEqual(['start', 'where', 'first', 'data', 'done']);
+    expect(ids([])).toEqual(['start', 'first', 'data', 'done']);
+  });
+
   it.each(Object.keys(MODES) as ModeId[])('keeps the words of the person exactly as typed: %s', (mode) => {
     const idea = 'paano po ba  gumagana ang <b>photosynthesis</b>??\n\nsalamat';
     for (const quick of [false, true]) {
@@ -59,8 +83,7 @@ describe('buildPrompt', () => {
     const d = draft('build', { picks: { start: ['My existing project'] }, texts: { keep: 'the sign-up page' } });
     expect(text(d)).toContain('Do not change: the sign-up page');
     expect(text({ ...d, picks: { start: ['New project'] } })).not.toContain('sign-up');
-    expect(activeQuestions(d)).toHaveLength(4);
-    expect(activeQuestions(draft('build'))).toHaveLength(3);
+    expect(activeQuestions(d).map((q) => q.id)).toEqual(['start', 'first', 'data', 'done', 'keep']);
   });
 
   it('puts a pasted draft last, and says so when there is none', () => {

@@ -56,7 +56,7 @@ After:
 | Google's advice | Our question |
 | --- | --- |
 | Goal | What do you want to build or add? |
-| Scope and inputs | Where are you starting? Where will its information come from? |
+| Scope and inputs | Where are you starting? Where will it run? What should the first version do? Where will its information come from? |
 | Constraints | What should it be careful with? (existing projects only) |
 | Verification | How will you know it works? |
 
@@ -123,7 +123,7 @@ Testers under 18 need a parent's consent. Record no names. Claude is used only b
 | Risk | What we do |
 | --- | --- |
 | **`/plan`, `/grill-me` and study modes are already good enough.** Biggest risk. | Compare with them in the trial, before the full build |
-| Questions feel like homework | Three, or four for an existing project, tap answers, always skippable |
+| Questions feel like homework | Three, or five when building something, tap answers, always skippable |
 | Students still ask for finished work | Default to guidance. We cannot control the chatbot. |
 | The chatbot ignores the instructions | Try each mode in Antigravity, or in ChatGPT and Gemini, before release |
 | Antigravity's commands change | Keep `/plan` in one place, and recheck it before each release |
